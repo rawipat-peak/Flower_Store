@@ -1,0 +1,437 @@
+﻿<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BU-Flower Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#9333EA',
+                        'primary-dark': '#7E22CE',
+                        'primary-light': '#C084FC',
+                        accent: '#FB923C',
+                        'accent-dark': '#EA580C',
+                        'accent-light': '#FDBA74',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-orange-50">
+    <!-- Navigation Bar -->
+    <nav class="bg-gradient-to-r from-primary to-accent shadow-lg sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <a href="{{ url_for('index') }}" class="flex items-center gap-2 text-white text-2xl font-bold hover:text-accent-light transition">
+                    <span>🌸</span> BU-Flower Store
+                </a>
+                <div class="hidden md:flex gap-6 text-white">
+                    <a href="{{ url_for('index') }}" class="hover:text-accent-light transition font-semibold">หน้าแรก</a>
+                    <a href="{{ url_for('flowers') }}" class="hover:text-accent-light transition font-semibold">สินค้า</a>
+                    <a href="{{ url_for('categories') }}" class="hover:text-accent-light transition font-semibold">หมวดหมู่</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="fixed top-20 right-4 z-50">
+                    <div class="px-6 py-3 rounded-lg shadow-lg text-white font-semibold
+                        {% if category == 'success' %}bg-green-500{% else %}bg-red-500{% endif %}
+                        animate-pulse">
+                        {{ message }}
+                    </div>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="max-w-6xl mx-auto px-4 py-8">
+        <!-- HOME PAGE -->
+        {% if page == 'home' %}
+        <div class="text-center mb-12">
+            <h1 class="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent mb-4">
+                ยินดีต้อนรับสู่ BU-Flower Store
+            </h1>
+            <p class="text-xl text-gray-700 mb-8">ดอกไม้สดใจ มีความสุขทุกช่อ 🌺</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <a href="{{ url_for('flowers') }}" class="bg-gradient-to-r from-primary to-primary-dark hover:shadow-xl transform hover:scale-105 transition p-8 rounded-xl text-white font-bold text-lg">
+                    📦 ดูสินค้าทั้งหมด ({{ flowers|length }} รายการ)
+                </a>
+                <a href="{{ url_for('categories') }}" class="bg-gradient-to-r from-accent to-accent-dark hover:shadow-xl transform hover:scale-105 transition p-8 rounded-xl text-white font-bold text-lg">
+                    🏷️ จัดการหมวดหมู่ ({{ categories|length if categories else 0 }} หมวด)
+                </a>
+            </div>
+        </div>
+
+        <!-- Flowers Grid -->
+        {% if flowers %}
+        <div class="mb-8">
+            <h2 class="text-3xl font-bold text-primary mb-6">สินค้าทั้งหมด</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {% for flower in flowers %}
+                <div class="bg-white rounded-lg shadow-lg hover:shadow-2xl transform hover:scale-105 transition duration-300 overflow-hidden group">
+                    <div class="h-40 bg-gradient-to-br from-primary-light to-accent-light flex items-center justify-center text-5xl">
+                        🌹
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-bold text-lg text-primary truncate">{{ flower.flower_name }}</h3>
+                        <p class="text-sm text-gray-600 mb-2">{{ flower.category_name or 'ไม่มีหมวดหมู่' }}</p>
+                        
+                        {% if flower.color %}
+                        <p class="text-xs text-gray-500 mb-1">🎨 {{ flower.color }}</p>
+                        {% endif %}
+                        
+                        <div class="flex justify-between items-center mt-3 mb-3">
+                            <span class="text-2xl font-bold text-accent">฿{{ "%.2f"|format(flower.price) }}</span>
+                            <span class="bg-primary text-white px-2 py-1 rounded-full text-xs font-bold">
+                                สต็อก: {{ flower.stock_quantity }}
+                            </span>
+                        </div>
+                        
+                        {% if flower.description %}
+                        <p class="text-xs text-gray-600 mb-3 line-clamp-2">{{ flower.description }}</p>
+                        {% endif %}
+                        
+                        <div class="grid grid-cols-2 gap-2">
+                            <a href="{{ url_for('edit_flower_form', flower_id=flower.flower_id) }}" 
+                               class="bg-primary hover:bg-primary-dark text-white px-3 py-2 rounded-lg text-sm font-bold text-center transition">
+                                ✏️ แก้ไข
+                            </a>
+                            <form method="POST" action="{{ url_for('delete_flower', flower_id=flower.flower_id) }}" onsubmit="return confirm('ต้องการลบ {{ flower.flower_name }} หรือไม่?');" class="contents">
+                                <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg text-sm font-bold transition">
+                                    🗑️ ลบ
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-12">
+            <p class="text-xl text-gray-600 mb-6">ยังไม่มีสินค้า</p>
+            <a href="{{ url_for('add_flower_form') }}" class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg font-bold text-lg transition">
+                ➕ เพิ่มสินค้าใหม่
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- FLOWERS LIST PAGE -->
+        {% elif page == 'flowers' %}
+        <div class="mb-8 flex justify-between items-center">
+            <h1 class="text-4xl font-bold text-primary">รายชื่อสินค้า</h1>
+            <a href="{{ url_for('add_flower_form') }}" class="bg-accent hover:bg-accent-dark text-white px-6 py-3 rounded-lg font-bold transition">
+                ➕ เพิ่มสินค้าใหม่
+            </a>
+        </div>
+
+        <a href="{{ url_for('index') }}" class="inline-flex items-center gap-2 text-primary hover:text-primary-dark font-bold mb-6 transition">
+            ← กลับหน้าหลัก
+        </a>
+
+        {% if flowers %}
+        <div class="overflow-x-auto bg-white rounded-lg shadow-lg">
+            <table class="w-full">
+                <thead class="bg-gradient-to-r from-primary to-accent text-white">
+                    <tr>
+                        <th class="px-6 py-3 text-left">ชื่อดอกไม้</th>
+                        <th class="px-6 py-3 text-left">หมวดหมู่</th>
+                        <th class="px-6 py-3 text-left">สี</th>
+                        <th class="px-6 py-3 text-center">ราคา</th>
+                        <th class="px-6 py-3 text-center">สต็อก</th>
+                        <th class="px-6 py-3 text-center">การจัดการ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for flower in flowers %}
+                    <tr class="border-b hover:bg-purple-50 transition">
+                        <td class="px-6 py-4 font-semibold text-primary">{{ flower.flower_name }}</td>
+                        <td class="px-6 py-4">
+                            <span class="bg-primary-light text-primary px-3 py-1 rounded-full text-sm">
+                                {{ flower.category_name or 'ไม่มี' }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4">{{ flower.color or '-' }}</td>
+                        <td class="px-6 py-4 text-center font-bold text-accent">฿{{ "%.2f"|format(flower.price) }}</td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="{% if flower.stock_quantity == 0 %}bg-red-200 text-red-800{% elif flower.stock_quantity < 5 %}bg-yellow-200 text-yellow-800{% else %}bg-green-200 text-green-800{% endif %} px-3 py-1 rounded-full font-bold">
+                                {{ flower.stock_quantity }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-center space-x-2">
+                            <a href="{{ url_for('edit_flower_form', flower_id=flower.flower_id) }}" 
+                               class="bg-primary hover:bg-primary-dark text-white px-3 py-1 rounded text-sm font-bold transition">
+                                ✏️
+                            </a>
+                            <form method="POST" action="{{ url_for('delete_flower', flower_id=flower.flower_id) }}" onsubmit="return confirm('ต้องการลบ {{ flower.flower_name }} หรือไม่?');" class="inline">
+                                <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm font-bold transition">
+                                    🗑️
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-12 bg-white rounded-lg">
+            <p class="text-xl text-gray-600 mb-6">ยังไม่มีสินค้า</p>
+            <a href="{{ url_for('add_flower_form') }}" class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg font-bold transition">
+                ➕ เพิ่มสินค้าใหม่
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- ADD FLOWER FORM -->
+        {% elif page == 'add_flower' %}
+        <a href="{{ url_for('flowers') }}" class="inline-flex items-center gap-2 text-primary hover:text-primary-dark font-bold mb-6 transition">
+            ← กลับหน้าหลัก
+        </a>
+
+        <div class="max-w-2xl mx-auto bg-white rounded-lg shadow-lg p-8">
+            <h1 class="text-3xl font-bold text-primary mb-6">➕ เพิ่มสินค้าใหม่</h1>
+            
+            <form method="POST" action="{{ url_for('create_flower') }}" class="space-y-4">
+                <div>
+                    <label class="block font-bold text-primary mb-2">ชื่อดอกไม้ <span class="text-red-500">*</span></label>
+                    <input type="text" name="flower_name" required class="w-full px-4 py-2 border-2 border-primary rounded-lg focus:outline-none focus:border-accent">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-primary mb-2">หมวดหมู่ <span class="text-red-500">*</span></label>
+                    <select name="category_id" required class="w-full px-4 py-2 border-2 border-primary rounded-lg focus:outline-none focus:border-accent">
+                        <option value="">-- เลือกหมวดหมู่ --</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.category_id }}">{{ cat.category_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-bold text-primary mb-2">ราคา <span class="text-red-500">*</span></label>
+                        <input type="number" name="price" step="0.01" min="0" required class="w-full px-4 py-2 border-2 border-primary rounded-lg focus:outline-none focus:border-accent">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-primary mb-2">จำนวนสต็อก</label>
+                        <input type="number" name="stock_quantity" min="0" value="0" class="w-full px-4 py-2 border-2 border-primary rounded-lg focus:outline-none focus:border-accent">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-primary mb-2">สี</label>
+                    <input type="text" name="color" placeholder="เช่น แดง, ชมพูอ่อน" class="w-full px-4 py-2 border-2 border-primary rounded-lg focus:outline-none focus:border-accent">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-primary mb-2">กลิ่น</label>
+                    <input type="text" name="fragrance" placeholder="เช่น หอมแรง, หอมนุ่ม" class="w-full px-4 py-2 border-2 border-primary rounded-lg focus:outline-none focus:border-accent">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-primary mb-2">คำอธิบาย</label>
+                    <textarea name="description" rows="4" class="w-full px-4 py-2 border-2 border-primary rounded-lg focus:outline-none focus:border-accent"></textarea>
+                </div>
+
+                <div class="flex gap-4">
+                    <button type="submit" class="flex-1 bg-accent hover:bg-accent-dark text-white font-bold py-3 rounded-lg transition">
+                        ✅ บันทึก
+                    </button>
+                    <a href="{{ url_for('flowers') }}" class="flex-1 bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 rounded-lg transition text-center">
+                        ❌ ยกเลิก
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- EDIT FLOWER FORM -->
+        {% elif page == 'edit_flower' %}
+        <a href="{{ url_for('flowers') }}" class="inline-flex items-center gap-2 text-primary hover:text-primary-dark font-bold mb-6 transition">
+            ← กลับหน้าหลัก
+        </a>
+
+        <div class="max-w-2xl mx-auto bg-white rounded-lg shadow-lg p-8">
+            <h1 class="text-3xl font-bold text-primary mb-6">✏️ แก้ไขสินค้า</h1>
+            
+            <form method="POST" action="{{ url_for('update_flower', flower_id=flower.flower_id) }}" class="space-y-4">
+                <div>
+                    <label class="block font-bold text-primary mb-2">ชื่อดอกไม้ <span class="text-red-500">*</span></label>
+                    <input type="text" name="flower_name" value="{{ flower.flower_name }}" required class="w-full px-4 py-2 border-2 border-primary rounded-lg focus:outline-none focus:border-accent">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-primary mb-2">หมวดหมู่ <span class="text-red-500">*</span></label>
+                    <select name="category_id" required class="w-full px-4 py-2 border-2 border-primary rounded-lg focus:outline-none focus:border-accent">
+                        {% for cat in categories %}
+                        <option value="{{ cat.category_id }}" {% if cat.category_id == flower.category_id %}selected{% endif %}>{{ cat.category_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-bold text-primary mb-2">ราคา <span class="text-red-500">*</span></label>
+                        <input type="number" name="price" step="0.01" min="0" value="{{ flower.price }}" required class="w-full px-4 py-2 border-2 border-primary rounded-lg focus:outline-none focus:border-accent">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-primary mb-2">จำนวนสต็อก</label>
+                        <input type="number" name="stock_quantity" min="0" value="{{ flower.stock_quantity }}" class="w-full px-4 py-2 border-2 border-primary rounded-lg focus:outline-none focus:border-accent">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-primary mb-2">สี</label>
+                    <input type="text" name="color" value="{{ flower.color or '' }}" class="w-full px-4 py-2 border-2 border-primary rounded-lg focus:outline-none focus:border-accent">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-primary mb-2">กลิ่น</label>
+                    <input type="text" name="fragrance" value="{{ flower.fragrance or '' }}" class="w-full px-4 py-2 border-2 border-primary rounded-lg focus:outline-none focus:border-accent">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-primary mb-2">คำอธิบาย</label>
+                    <textarea name="description" rows="4" class="w-full px-4 py-2 border-2 border-primary rounded-lg focus:outline-none focus:border-accent">{{ flower.description or '' }}</textarea>
+                </div>
+
+                <div class="flex gap-4">
+                    <button type="submit" class="flex-1 bg-primary hover:bg-primary-dark text-white font-bold py-3 rounded-lg transition">
+                        ✅ อัปเดต
+                    </button>
+                    <a href="{{ url_for('flowers') }}" class="flex-1 bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 rounded-lg transition text-center">
+                        ❌ ยกเลิก
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- CATEGORIES LIST PAGE -->
+        {% elif page == 'categories' %}
+        <div class="mb-8 flex justify-between items-center">
+            <h1 class="text-4xl font-bold text-accent">รายชื่อหมวดหมู่</h1>
+            <a href="{{ url_for('add_category_form') }}" class="bg-primary hover:bg-primary-dark text-white px-6 py-3 rounded-lg font-bold transition">
+                ➕ เพิ่มหมวดหมู่ใหม่
+            </a>
+        </div>
+
+        <a href="{{ url_for('index') }}" class="inline-flex items-center gap-2 text-primary hover:text-primary-dark font-bold mb-6 transition">
+            ← กลับหน้าหลัก
+        </a>
+
+        {% if categories %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for cat in categories %}
+            <div class="bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition">
+                <h3 class="text-2xl font-bold text-accent mb-2">{{ cat.category_name }}</h3>
+                {% if cat.description %}
+                <p class="text-gray-600 mb-4">{{ cat.description }}</p>
+                {% endif %}
+                <div class="flex gap-2">
+                    <a href="{{ url_for('edit_category_form', category_id=cat.category_id) }}" 
+                       class="flex-1 bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded font-bold text-center transition">
+                        ✏️ แก้ไข
+                    </a>
+                    <form method="POST" action="{{ url_for('delete_category', category_id=cat.category_id) }}" onsubmit="return confirm('ต้องการลบ {{ cat.category_name }} หรือไม่? (ดอกไม้ทั้งหมดจะถูกลบด้วย)');" class="flex-1">
+                        <button type="submit" class="w-full bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded font-bold transition">
+                            🗑️ ลบ
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-12 bg-white rounded-lg">
+            <p class="text-xl text-gray-600 mb-6">ยังไม่มีหมวดหมู่</p>
+            <a href="{{ url_for('add_category_form') }}" class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg font-bold transition">
+                ➕ เพิ่มหมวดหมู่ใหม่
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- ADD CATEGORY FORM -->
+        {% elif page == 'add_category' %}
+        <a href="{{ url_for('categories') }}" class="inline-flex items-center gap-2 text-primary hover:text-primary-dark font-bold mb-6 transition">
+            ← กลับหน้าหลัก
+        </a>
+
+        <div class="max-w-2xl mx-auto bg-white rounded-lg shadow-lg p-8">
+            <h1 class="text-3xl font-bold text-accent mb-6">➕ เพิ่มหมวดหมู่ใหม่</h1>
+            
+            <form method="POST" action="{{ url_for('create_category') }}" class="space-y-4">
+                <div>
+                    <label class="block font-bold text-accent mb-2">ชื่อหมวดหมู่ <span class="text-red-500">*</span></label>
+                    <input type="text" name="category_name" required class="w-full px-4 py-2 border-2 border-accent rounded-lg focus:outline-none focus:border-primary">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-accent mb-2">คำอธิบาย</label>
+                    <textarea name="description" rows="4" class="w-full px-4 py-2 border-2 border-accent rounded-lg focus:outline-none focus:border-primary"></textarea>
+                </div>
+
+                <div class="flex gap-4">
+                    <button type="submit" class="flex-1 bg-accent hover:bg-accent-dark text-white font-bold py-3 rounded-lg transition">
+                        ✅ บันทึก
+                    </button>
+                    <a href="{{ url_for('categories') }}" class="flex-1 bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 rounded-lg transition text-center">
+                        ❌ ยกเลิก
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- EDIT CATEGORY FORM -->
+        {% elif page == 'edit_category' %}
+        <a href="{{ url_for('categories') }}" class="inline-flex items-center gap-2 text-primary hover:text-primary-dark font-bold mb-6 transition">
+            ← กลับหน้าหลัก
+        </a>
+
+        <div class="max-w-2xl mx-auto bg-white rounded-lg shadow-lg p-8">
+            <h1 class="text-3xl font-bold text-accent mb-6">✏️ แก้ไขหมวดหมู่</h1>
+            
+            <form method="POST" action="{{ url_for('update_category', category_id=category.category_id) }}" class="space-y-4">
+                <div>
+                    <label class="block font-bold text-accent mb-2">ชื่อหมวดหมู่ <span class="text-red-500">*</span></label>
+                    <input type="text" name="category_name" value="{{ category.category_name }}" required class="w-full px-4 py-2 border-2 border-accent rounded-lg focus:outline-none focus:border-primary">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-accent mb-2">คำอธิบาย</label>
+                    <textarea name="description" rows="4" class="w-full px-4 py-2 border-2 border-accent rounded-lg focus:outline-none focus:border-primary">{{ category.description or '' }}</textarea>
+                </div>
+
+                <div class="flex gap-4">
+                    <button type="submit" class="flex-1 bg-accent hover:bg-accent-dark text-white font-bold py-3 rounded-lg transition">
+                        ✅ อัปเดต
+                    </button>
+                    <a href="{{ url_for('categories') }}" class="flex-1 bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 rounded-lg transition text-center">
+                        ❌ ยกเลิก
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        {% endif %}
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gradient-to-r from-primary to-accent text-white py-8 mt-16">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+            <p class="text-lg font-semibold mb-2">🌸 BU-Flower Store 🌸</p>
+            <p class="text-sm opacity-90">พัฒนาด้วย Flask และ Tailwind CSS | © 2026 บริษัท BU ดอกไม้</p>
+        </div>
+    </footer>
+</body>
+</html>
